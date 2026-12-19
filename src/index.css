@@ -7,11 +7,8 @@ h1{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-s
 .sub{color:#4a5675;margin:0 0 1.5rem;max-width:34rem}
 form{display:grid;gap:1rem}
 label{display:grid;gap:.35rem;font-weight:500}
-.count{float:right;font-weight:400;color:#4a5675}
 input,textarea{font:inherit;padding:.7rem .8rem;border:2px solid #c4cad9;border-radius:8px;background:#fff;color:var(--ink)}
 input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--saffron);outline-offset:2px}
-.quick{display:flex;gap:.5rem;flex-wrap:wrap}
-.quick button{padding:.45rem .8rem;border:2px solid var(--ink);background:#fff;border-radius:999px;font:inherit;cursor:pointer}
 .btn{padding:.9rem 1rem;border:0;border-radius:8px;background:var(--ink);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .btn:disabled{opacity:.6;cursor:wait}
 .err{color:var(--bad);margin:0}
@@ -26,13 +23,71 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--saffron)
 .list button{border:2px solid var(--bad);color:var(--bad);background:#fff;border-radius:8px;padding:.3rem .8rem;font:inherit;cursor:pointer;align-self:start}
 .tag{color:#4a5675;font-size:.9rem}
 
-/* Overlay (OBS Browser Source): transparent background */
-body:has(.overlay){background:transparent}
-.overlay{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0 2rem 4rem;pointer-events:none}
-.bubble{max-width:56rem;background:var(--ink);color:#fff;border-left:14px solid var(--saffron);border-radius:6px 18px 18px 6px;padding:1.2rem 1.8rem;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:pop .45s cubic-bezier(.2,1.3,.4,1)}
-.bubble.big{background:var(--saffron);color:var(--ink);border-left-color:var(--ink)}
-.who{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:1.6rem}
-.who span{font-weight:500;font-size:1.1rem;opacity:.85;margin-left:.6rem}
-.said{font-size:2.1rem;line-height:1.25;margin-top:.3rem;overflow-wrap:anywhere}
-@keyframes pop{from{transform:translateY(40px) scale(.96);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.bubble{animation:none}}
+/* Fax machine overlay */
+.stage{position:fixed;bottom:40px;width:340px;height:640px;pointer-events:none;transform:scale(var(--s,1));transform-origin:bottom left}
+.rig{position:absolute;inset:0;transform:translateY(135%)}
+[data-phase=in] .rig,[data-phase=print] .rig,[data-phase=hold] .rig{transform:none;transition:transform .7s cubic-bezier(.2,.9,.3,1.12)}
+[data-phase=out] .rig{transform:translateY(135%);transition:transform .7s ease-in .5s}
+.fax{position:absolute;z-index:2;left:0;bottom:0;width:340px;height:170px;background:#d8d4c8;border-radius:16px 16px 12px 12px;box-shadow:0 18px 30px rgba(0,0,0,.45),inset 0 -8px 0 rgba(0,0,0,.1)}
+.fax::before{content:"";position:absolute;inset:0 0 auto 0;height:46px;background:#bfbbae;border-radius:16px 16px 0 0}
+.fax i,.fax b{position:absolute;display:block}
+.lip{z-index:3;left:25px;width:290px;top:-6px;height:14px;background:#15151a;border-radius:7px 7px 3px 3px}
+.lcd{left:24px;top:68px;width:124px;height:32px;background:#9fb89a;border:3px solid #8d8a7e;border-radius:4px;color:#1f3a1f;font:15px/26px "Special Elite",monospace;text-align:center;box-shadow:inset 0 2px 5px rgba(0,0,0,.3)}
+.keys{position:absolute;right:24px;top:60px;width:110px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.keys i{position:static;height:14px;background:#5b5850;border-radius:3px;box-shadow:0 2px 0 #3a3832}
+.led{left:24px;top:112px;width:10px;height:10px;border-radius:50%;background:#7a2222}
+[data-phase=print] .led{animation:blink .35s steps(2) infinite;background:#ff3b30}
+@keyframes blink{50%{opacity:.25}}
+.brand{left:24px;bottom:14px;font:15px "Special Elite",monospace;letter-spacing:2px;color:#6b675b}
+.paper{--tier:#f5f4ee;position:absolute;z-index:1;left:25px;bottom:164px;width:290px;box-sizing:border-box;padding:18px 18px 22px;background:var(--tier);background-image:repeating-linear-gradient(#0000 0 26px,rgba(0,0,0,.04) 26px 27px);color:#1d1d1d;font-family:"Special Elite",monospace;box-shadow:0 6px 18px rgba(0,0,0,.35);transform:translateY(var(--h,600px))}
+.paper.big{--tier:#fff6d6;border-top:10px solid #c1121f}
+.paper h2{margin:0 0 6px;font-size:18px;font-weight:400;text-align:center;letter-spacing:1px;border-bottom:2px dashed #555;padding-bottom:8px}
+.meta{font-size:15px;opacity:.85;display:flex;justify-content:space-between;gap:8px}
+.body{margin:12px 0;padding:10px 0;border-top:2px dashed #555;border-bottom:2px dashed #555;line-height:1.3;overflow-wrap:anywhere}
+.foot{text-align:center;font-size:14px;opacity:.8}
+.stamp{position:absolute;right:10px;top:48px;border:3px solid #c1121f;color:#c1121f;padding:1px 8px;font-size:19px;transform:rotate(-8deg);opacity:.85}
+[data-phase=print] .paper{animation:feed var(--d,3s) .9s steps(var(--n,24),end) both}
+@keyframes feed{from{transform:translateY(var(--h))}to{transform:none}}
+[data-phase=hold] .paper{transform:none}
+[data-phase=out] .paper{animation:tear .5s ease-in both}
+@keyframes tear{from{transform:none;opacity:1}to{transform:translate(120px,-80px) rotate(16deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.paper{animation:none!important;transform:none}}
+.stage.left{left:48px;transform-origin:bottom left}
+.stage.right{right:48px;transform-origin:bottom right}
+body:has(.stage){background:transparent;overflow:hidden}
+
+/* Pay page: fax cover sheet */
+.pay-page{--bg:#d9dde3;--ink:#14213d;--muted:#4a5675;--card:#eef0f4;--line:#b9c0cf;--red:#c1121f;--btn:#14213d;--btntext:#fff;min-height:100vh;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:calc(1.2rem + env(safe-area-inset-top,0px)) 1.1rem calc(1.5rem + env(safe-area-inset-bottom,0px))}
+.pay-page,.pay-page *{box-sizing:border-box}
+.pay-inner{max-width:27.5rem;margin:0 auto}
+.pay-page header{text-align:center;margin-bottom:1.1rem}
+.pay-page h1{font:400 1.6rem/1.15 "Special Elite",monospace;margin:.4rem 0 .35rem}
+.pay-page .sub{margin:0;color:var(--muted)}
+.pay-page .sheet{position:relative;background:#f5f4ee;background-image:repeating-linear-gradient(#0000 0 26px,rgba(0,0,0,.04) 26px 27px);color:#1d1d1d;font-family:"Special Elite",monospace;padding:1.1rem 1.1rem 1rem;box-shadow:0 8px 20px rgba(0,0,0,.25);margin-bottom:1.2rem;transform:rotate(-.6deg)}
+.pay-page .sheet.big{background-color:#fff6d6;border-top:10px solid var(--red)}
+.pay-page .sheet h2{margin:0 0 .4rem;font-size:1.05rem;font-weight:400;text-align:center;letter-spacing:1px;border-bottom:2px dashed #555;padding-bottom:.5rem}
+.pay-page .meta{display:flex;justify-content:space-between;gap:.5rem;font-size:.9rem;opacity:.85}
+.pay-page .body{margin:.7rem 0;padding:.7rem 0;border-top:2px dashed #555;border-bottom:2px dashed #555;font-size:1.25rem;line-height:1.3;overflow-wrap:anywhere;min-height:4.2rem}
+.pay-page .body.empty{opacity:.4}
+.pay-page .foot{text-align:center;font-size:.8rem;opacity:.8}
+.pay-page .stamp{position:absolute;right:.8rem;top:3rem;border:3px solid var(--red);color:var(--red);padding:.05rem .5rem;font-size:1.1rem;transform:rotate(-8deg);opacity:.85}
+.pay-page form{display:grid;gap:1rem}
+.pay-page label,.pay-page .lab{display:grid;gap:.35rem;font-weight:600;font-size:.95rem}
+.pay-page .count{float:right;font-weight:400;color:var(--muted)}
+.pay-page input,.pay-page textarea{font:inherit;font-size:1rem;font-weight:400;padding:.75rem .8rem;border:2px solid var(--line);border-radius:8px;background:#fff;color:#14213d;width:100%}
+.pay-page input:focus,.pay-page textarea:focus,.pay-page button:focus-visible,.pay-page a:focus-visible{outline:3px solid #fcbf49;outline-offset:2px}
+.pay-page .quick{display:flex;gap:.5rem;flex-wrap:wrap}
+.pay-page .quick button{flex:1;min-width:4.2rem;padding:.65rem .4rem;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
+.pay-page .quick button.on{background:var(--ink);color:var(--bg)}
+.pay-page .tiers{list-style:none;margin:0;padding:0;display:grid;gap:.3rem;font-size:.88rem;color:var(--muted)}
+.pay-page .tiers li{padding:.35rem .6rem;border-radius:6px;border:1px solid transparent}
+.pay-page .tiers li.on{border-color:var(--ink);color:var(--ink);background:var(--card);font-weight:600}
+.pay-page .err{color:#b3261e;margin:0;font-weight:600}
+.pay-page .pay{padding:1rem;border:0;border-radius:10px;background:var(--btn);color:var(--btntext);font:inherit;font-size:1.1rem;font-weight:700;cursor:pointer}
+.pay-page .pay:disabled{opacity:.6;cursor:wait}
+.pay-page .done{text-align:center;padding:1rem 0}
+.pay-page .done h2{font:400 1.7rem "Special Elite",monospace;margin:.5rem 0}
+.pay-page footer{margin-top:1.8rem;text-align:center;font-size:.85rem;color:var(--muted)}
+.pay-page footer a{color:var(--muted);margin:0 .4rem}
+.pay-page [hidden]{display:none!important}
+@media (prefers-color-scheme:dark){.pay-page{--bg:#171a22;--ink:#e8ebf2;--muted:#a7b0c6;--card:#232733;--line:#3a4152;--btn:#fcbf49;--btntext:#14213d}.pay-page .err{color:#ff8a80}}

@@ -1,36 +1,50 @@
 import { useState } from "react";
 import { supabase } from "./supabase";
+import { CHANNEL_NAME } from "./config";
+
+const QUICK = [20, 50, 100, 500];
+const tierOf = (a) => (a >= 500 ? "big" : a >= 100 ? "mid" : "basic");
+const stampOf = (a) => (a >= 500 ? "URGENT" : a >= 100 ? "PRIORITY" : "");
 
 export default function Pay() {
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [amount, setAmount] = useState(50);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
   const [done, setDone] = useState(false);
+
+  const amt = Math.floor(Number(amount)) || 0;
+  const tier = tierOf(amt);
+  const stamp = stampOf(amt);
 
   async function submit(e) {
     e.preventDefault();
-    setMsg("");
+    let m = "";
+    if (!name.trim()) m = "Enter your name.";
+    else if (!text.trim()) m = "Write a message to print.";
+    else if (amt < 10) m = "The minimum amount is Rs 10.";
+    else if (!supabase) m = "Payments are not set up yet.";
+    setErr(m);
+    if (m) return;
+
     setBusy(true);
     const { data, error } = await supabase.functions.invoke("create-order", {
-      body: { name, text, amount },
+      body: { name: name.trim(), text: text.trim(), amount: amt },
     });
     if (error || data?.error) {
       setBusy(false);
-      return setMsg(data?.error || "Could not start the payment. Please try again.");
+      return setErr(data?.error || "Could not start the payment. Please try again.");
     }
     const rzp = new window.Razorpay({
       key: data.key_id,
       amount: data.amount,
       currency: "INR",
       order_id: data.order_id,
-      name: "Live stream message",
-      description: "Your message appears on stream after payment",
+      name: CHANNEL_NAME,
+      description: "Your message prints live on the stream",
       theme: { color: "#14213d" },
       handler: async (response) => {
-        // Verify the client-side signature on the server before trusting the payment.
-        // The webhook remains the source of truth for publishing the message.
         const { data, error } = await supabase.functions.invoke("verify-payment", {
           body: {
             razorpay_payment_id: response.razorpay_payment_id,
@@ -40,7 +54,7 @@ export default function Pay() {
         });
         if (error || !data?.verified) {
           setBusy(false);
-          return setMsg("Payment received but could not be verified. Please contact support.");
+          return setErr("Payment received but could not be verified. Please contact support.");
         }
         setDone(true);
       },
@@ -48,43 +62,86 @@ export default function Pay() {
     });
     rzp.on("payment.failed", () => {
       setBusy(false);
-      setMsg("Payment failed. You were not charged. Please try again.");
+      setErr("Payment failed. You were not charged. Please try again.");
     });
     rzp.open();
   }
 
-  if (done)
-    return (
-      <main className="wrap">
-        <h1>Payment received</h1>
-        <p className="sub">Your message will show on the live stream in a few seconds.</p>
-        <button className="btn" onClick={() => window.location.reload()}>Send another message</button>
-      </main>
-    );
-
   return (
-    <main className="wrap">
-      <h1>Put your message on the stream</h1>
-      <p className="sub">Pay, and your words appear live on screen. Bigger amounts stay longer.</p>
-      <form onSubmit={submit}>
-        <label>Your name
-          <input value={name} maxLength={40} required onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label>Message <span className="count">{text.length}/200</span>
-          <textarea value={text} maxLength={200} rows={4} required onChange={(e) => setText(e.target.value)} />
-        </label>
-        <label>Amount in rupees (minimum 10)
-          <input type="number" min={10} max={50000} value={amount} required
-            onChange={(e) => setAmount(e.target.value)} />
-        </label>
-        <div className="quick">
-          {[20, 50, 100, 500].map((v) => (
-            <button type="button" key={v} onClick={() => setAmount(v)}>Rs {v}</button>
-          ))}
-        </div>
-        {msg && <p className="err" role="alert">{msg}</p>}
-        <button className="btn" disabled={busy}>{busy ? "Opening payment..." : `Pay Rs ${amount || 0}`}</button>
-      </form>
-    </main>
+    <div className="pay-page">
+      <main className="pay-inner">
+        {done ? (
+          <section className="done">
+            <svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">
+              <circle cx="32" cy="32" r="28" fill="#2a9d8f" />
+              <path d="M19 33l9 9 17-19" stroke="#fff" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <h2>Fax sent</h2>
+            <p className="sub">Look at the stream. Your message prints in a few seconds.</p>
+            <p>
+              <button className="pay" style={{ padding: ".8rem 1.4rem" }}
+                onClick={() => { setDone(false); setBusy(false); setText(""); }}>
+                Send another fax
+              </button>
+            </p>
+          </section>
+        ) : (
+          <>
+            <header>
+              <svg viewBox="0 0 64 64" width="60" height="60" aria-hidden="true">
+                <rect x="14" y="6" width="36" height="28" fill="#f5f4ee" stroke="#9a968a" />
+                <path d="M20 14h24M20 20h24M20 26h14" stroke="#555" strokeWidth="2" />
+                <rect x="8" y="30" width="48" height="26" rx="5" fill="#d8d4c8" />
+                <rect x="12" y="28" width="40" height="5" rx="2" fill="#15151a" />
+                <rect x="14" y="42" width="18" height="8" rx="2" fill="#9fb89a" />
+                <circle cx="46" cy="46" r="3" fill="#c1121f" />
+              </svg>
+              <h1>Send a fax to the stream</h1>
+              <p className="sub">Pay, and your message prints live on screen.</p>
+            </header>
+
+            <section className={"sheet" + (tier === "big" ? " big" : "")} aria-live="polite">
+              <h2>*** FAX COVER SHEET ***</h2>
+              <div className="meta"><span>TO: {CHANNEL_NAME.toUpperCase()}</span><span>Rs {amt || "--"}</span></div>
+              <div className="meta"><span>FROM: {(name.trim() || "YOUR NAME").toUpperCase()}</span><span>PAGE 1/1</span></div>
+              {stamp && <div className="stamp">{stamp}</div>}
+              <div className={"body" + (text.trim() ? "" : " empty")}>{text.trim() || "Your message will print here."}</div>
+              <div className="foot">THANK YOU FOR YOUR SUPPORT</div>
+            </section>
+            <form onSubmit={submit} noValidate>
+              <label>Your name
+                <input value={name} maxLength={40} autoComplete="nickname" placeholder="Rahul"
+                  onChange={(e) => setName(e.target.value)} />
+              </label>
+              <label>Message <span className="count">{text.length}/200</span>
+                <textarea value={text} maxLength={200} rows={4} placeholder="Write what you want to say on stream"
+                  onChange={(e) => setText(e.target.value)} />
+              </label>
+              <div className="lab">Amount in rupees
+                <div className="quick">
+                  {QUICK.map((v) => (
+                    <button type="button" key={v} className={amt === v ? "on" : ""} onClick={() => setAmount(v)}>Rs {v}</button>
+                  ))}
+                </div>
+                <input type="number" inputMode="numeric" min={10} max={50000} value={amount}
+                  aria-label="Custom amount" onChange={(e) => setAmount(e.target.value)} />
+              </div>
+              <ul className="tiers">
+                <li className={amt >= 10 && tier === "basic" ? "on" : ""}>Rs 10 to 99: your message prints.</li>
+                <li className={tier === "mid" ? "on" : ""}>Rs 100 to 499: PRIORITY stamp, stays on screen longer.</li>
+                <li className={tier === "big" ? "on" : ""}>Rs 500 and above: URGENT stamp, gold paper, longest time on screen.</li>
+              </ul>
+              {err && <p className="err" role="alert">{err}</p>}
+              <button className="pay" disabled={busy}>
+                {busy ? "Opening payment..." : `Send fax for Rs ${amt >= 10 ? amt : "--"}`}
+              </button>
+            </form>
+          </>
+        )}
+        <footer>
+          <a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refund">Refund policy</a><a href="/contact">Contact</a>
+        </footer>
+      </main>
+    </div>
   );
 }
