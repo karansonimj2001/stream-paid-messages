@@ -8,4 +8,4 @@ razorpay-keys.env
 .DS_Store
 
 # Supabase local state / temp files
-.supabase/.temp/
+supabase/.temp/
