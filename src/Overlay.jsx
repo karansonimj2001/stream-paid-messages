@@ -8,7 +8,7 @@ const SOUND = q.get("sound") !== "0";
 const DEMO = q.get("demo") === "1";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const holdMs = (a) => Math.min(16000, 4000 + Math.floor(a / 50) * 1000);
+const holdMs = () => 5000; // paper stays 5 seconds, then tears away
 const stampOf = (a) => (a >= 500 ? "URGENT" : a >= 100 ? "PRIORITY" : "");
 const fontSize = (t) => (t.length <= 50 ? 26 : t.length <= 110 ? 22 : 19);
 
@@ -44,7 +44,7 @@ export default function Overlay() {
   const paper = useRef(null);
   const [cur, setCur] = useState(null);
   const [phase, setPhase] = useState("idle");
-  const [lcd, setLcd] = useState("INCOMING");
+  const [lcd, setLcd] = useState("READY");
 
   useEffect(() => {
     const fit = () => document.documentElement.style.setProperty("--s", Math.min(1, (innerHeight - 50) / 700));
@@ -64,14 +64,14 @@ export default function Overlay() {
     el.style.setProperty("--h", H + "px");
     el.style.setProperty("--n", n);
     el.style.setProperty("--d", dur + "ms");
-    await wait(690);
+    await wait(400);
     setLcd("PRINTING"); setPhase("print"); sfx(dur);
     await wait(900 + dur + 400);
     setLcd("COMPLETE"); setPhase("hold");
-    await wait(holdMs(m.amount));
+    await wait(holdMs());
     setPhase("out");
-    await wait(1300);
-    setCur(null); setPhase("idle");
+    await wait(650);
+    setCur(null); setPhase("idle"); setLcd("READY");
     busy.current = false;
     next();
   }
@@ -103,22 +103,20 @@ export default function Overlay() {
     <div className={"stage " + SIDE} data-phase={phase}>
       <div className="rig">
         {cur && (
-          <>
-            <div className={"paper" + (cur.amount >= 500 ? " big" : "")} ref={paper} key={cur.id}>
-              <h2>*** FAX RECEIVED ***</h2>
-              <div className="meta"><span>FROM: {cur.name.toUpperCase()}</span><span>Rs {cur.amount}</span></div>
-              <div className="meta"><span>{cur.time}</span><span>PAGE 1/1</span></div>
-              {stamp && <div className="stamp">{stamp}</div>}
-              <div className="body" style={{ fontSize: fontSize(cur.text) }}>{cur.text}</div>
-              <div className="foot">THANK YOU FOR YOUR SUPPORT</div>
-            </div>
-            <div className="fax">
-              <i className="lip" /><b className="lcd">{lcd}</b>
-              <div className="keys">{Array.from({ length: 12 }, (_, i) => <i key={i} />)}</div>
-              <i className="led" /><b className="brand">FAX-2000</b>
-            </div>
-          </>
+          <div className={"paper" + (cur.amount >= 500 ? " big" : "")} ref={paper} key={cur.id}>
+            <h2>*** FAX RECEIVED ***</h2>
+            <div className="meta"><span>FROM: {cur.name.toUpperCase()}</span><span>Rs {cur.amount}</span></div>
+            <div className="meta"><span>{cur.time}</span><span>PAGE 1/1</span></div>
+            {stamp && <div className="stamp">{stamp}</div>}
+            <div className="body" style={{ fontSize: fontSize(cur.text) }}>{cur.text}</div>
+            <div className="foot">THANK YOU FOR YOUR SUPPORT</div>
+          </div>
         )}
+        <div className="fax">
+          <i className="lip" /><b className="lcd">{lcd}</b>
+          <div className="keys">{Array.from({ length: 12 }, (_, i) => <i key={i} />)}</div>
+          <i className="led" /><b className="brand">FAX-2000</b>
+        </div>
       </div>
     </div>
   );
