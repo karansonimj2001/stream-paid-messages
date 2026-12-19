@@ -28,7 +28,22 @@ export default function Pay() {
       name: "Live stream message",
       description: "Your message appears on stream after payment",
       theme: { color: "#14213d" },
-      handler: () => setDone(true), // display only; the server webhook is what publishes the message
+      handler: async (response) => {
+        // Verify the client-side signature on the server before trusting the payment.
+        // The webhook remains the source of truth for publishing the message.
+        const { data, error } = await supabase.functions.invoke("verify-payment", {
+          body: {
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_signature: response.razorpay_signature,
+          },
+        });
+        if (error || !data?.verified) {
+          setBusy(false);
+          return setMsg("Payment received but could not be verified. Please contact support.");
+        }
+        setDone(true);
+      },
       modal: { ondismiss: () => setBusy(false) },
     });
     rzp.on("payment.failed", () => {

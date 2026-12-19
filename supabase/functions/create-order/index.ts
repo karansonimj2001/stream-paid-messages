@@ -34,10 +34,19 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ amount: amount * 100, currency: "INR", receipt: row.id, notes: { message_id: row.id } }),
     });
     const order = await rzp.json();
-    if (!rzp.ok) throw new Error(order?.error?.description ?? "Razorpay order failed");
+    if (!rzp.ok) {
+      // Razorpay rejected the credentials: surface a 401, any other API error a 500.
+      if (rzp.status === 401) return json({ error: "Payment gateway authentication failed." }, 401);
+      throw new Error(order?.error?.description ?? "Razorpay order failed");
+    }
 
     await db.from("messages").update({ razorpay_order_id: order.id }).eq("id", row.id);
-    return json({ order_id: order.id, amount: order.amount, key_id: keyId });
+    return json({
+      order_id: order.id,
+      amount: order.amount,
+      currency: order.currency ?? "INR",
+      key_id: keyId,
+    });
   } catch (e) {
     console.error(e);
     return json({ error: "Could not start the payment. Please try again." }, 500);
