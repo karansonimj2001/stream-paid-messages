@@ -10,6 +10,7 @@ export default function Admin() {
   const [rows, setRows] = useState([]);
 
   useEffect(() => {
+    if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
@@ -30,10 +31,19 @@ export default function Admin() {
 
   async function login(e) {
     e.preventDefault();
+    if (!supabase) return setErr("Supabase env vars missing on this deployment (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY). Set them in Vercel and redeploy.");
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setErr(error ? "Wrong email or password." : "");
   }
   const setStatus = (id, status) => supabase.from("messages").update({ status }).eq("id", id).then(load);
+
+  if (!supabase)
+    return (
+      <main className="wrap">
+        <h1>Admin login</h1>
+        <p className="err">Supabase is not configured on this deployment. VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY env vars set karke Vercel par redeploy karo.</p>
+      </main>
+    );
 
   if (!session)
     return (
