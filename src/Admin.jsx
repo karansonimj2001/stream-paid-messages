@@ -33,7 +33,7 @@ export default function Admin() {
     e.preventDefault();
     if (!supabase) return setErr("Supabase env vars missing on this deployment (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY). Set them in Vercel and redeploy.");
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setErr(error ? "Wrong email or password." : "");
+    setErr(error ? `Login failed: ${error.message}` : "");
   }
   const setStatus = (id, status) => supabase.from("messages").update({ status }).eq("id", id).then(load);
 
@@ -50,8 +50,8 @@ export default function Admin() {
       <main className="wrap">
         <h1>Admin login</h1>
         <form onSubmit={login}>
-          <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-          <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+          <label>Email<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+          <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
           {err && <p className="err">{err}</p>}
           <button className="btn">Log in</button>
         </form>
