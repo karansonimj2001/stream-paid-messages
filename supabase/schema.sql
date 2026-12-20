@@ -5,7 +5,7 @@ create table if not exists public.messages (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 1 and 40),
   text text not null check (char_length(text) between 1 and 200),
-  amount integer not null check (amount >= 10),          -- in rupees
+  amount integer not null check (amount >= 1),          -- in rupees; exact minimum comes from app_settings
   status text not null default 'pending' check (status in ('pending','paid','hidden')),
   razorpay_order_id text unique,
   created_at timestamptz not null default now()

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { CHANNEL_NAME } from "./config";
 
@@ -13,6 +13,13 @@ export default function Pay() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState(false);
+  const [minAmt, setMinAmt] = useState(10); // admin se set hota hai (app_settings)
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.from("app_settings").select("min_amount").eq("id", 1).maybeSingle()
+      .then(({ data }) => { if (data?.min_amount >= 1) setMinAmt(data.min_amount); });
+  }, []);
 
   const amt = Math.floor(Number(amount)) || 0;
   const tier = tierOf(amt);
@@ -23,7 +30,7 @@ export default function Pay() {
     let m = "";
     if (!name.trim()) m = "Enter your name.";
     else if (!text.trim()) m = "Write a message to print.";
-    else if (amt < 10) m = "The minimum amount is Rs 10.";
+    else if (amt < minAmt) m = `The minimum amount is Rs ${minAmt}.`;
     else if (!supabase) m = "Payments are not set up yet.";
     setErr(m);
     if (m) return;
@@ -123,17 +130,17 @@ export default function Pay() {
                     <button type="button" key={v} className={amt === v ? "on" : ""} onClick={() => setAmount(v)}>Rs {v}</button>
                   ))}
                 </div>
-                <input type="number" inputMode="numeric" min={10} max={50000} value={amount}
+                <input type="number" inputMode="numeric" min={minAmt} max={50000} value={amount}
                   aria-label="Custom amount" onChange={(e) => setAmount(e.target.value)} />
               </div>
               <ul className="tiers">
-                <li className={amt >= 10 && tier === "basic" ? "on" : ""}>Rs 10 to 99: your message prints.</li>
+                <li className={amt >= minAmt && tier === "basic" ? "on" : ""}>Rs {minAmt} to 99: your message prints.</li>
                 <li className={tier === "mid" ? "on" : ""}>Rs 100 to 499: PRIORITY stamp, stays on screen longer.</li>
                 <li className={tier === "big" ? "on" : ""}>Rs 500 and above: URGENT stamp, gold paper, longest time on screen.</li>
               </ul>
               {err && <p className="err" role="alert">{err}</p>}
               <button className="pay" disabled={busy}>
-                {busy ? "Opening payment..." : `Send fax for Rs ${amt >= 10 ? amt : "--"}`}
+                {busy ? "Opening payment..." : `Send fax for Rs ${amt >= minAmt ? amt : "--"}`}
               </button>
             </form>
           </>

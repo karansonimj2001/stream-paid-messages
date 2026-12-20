@@ -8,6 +8,8 @@ export default function Admin() {
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [rows, setRows] = useState([]);
+  const [minAmt, setMinAmt] = useState(10);
+  const [minMsg, setMinMsg] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -24,6 +26,8 @@ export default function Admin() {
   useEffect(() => {
     if (!session) return;
     load();
+    supabase.from("app_settings").select("min_amount").eq("id", 1).maybeSingle()
+      .then(({ data }) => { if (data?.min_amount >= 1) setMinAmt(data.min_amount); });
     const ch = supabase.channel("admin")
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, load).subscribe();
     return () => supabase.removeChannel(ch);
@@ -36,6 +40,15 @@ export default function Admin() {
     setErr(error ? `Login failed: ${error.message}` : "");
   }
   const setStatus = (id, status) => supabase.from("messages").update({ status }).eq("id", id).then(load);
+
+  async function saveMin(e) {
+    e.preventDefault();
+    const v = Math.floor(Number(minAmt)) || 0;
+    if (v < 1 || v > 50000) return setMinMsg("Minimum 1 se 50000 ke beech rakho.");
+    const { error } = await supabase.from("app_settings")
+      .update({ min_amount: v, updated_at: new Date().toISOString() }).eq("id", 1);
+    setMinMsg(error ? `Save nahi hua: ${error.message}` : `Saved. Ab minimum Rs ${v} hai.`);
+  }
 
   if (!supabase)
     return (
@@ -68,6 +81,17 @@ export default function Admin() {
       <section className="qr">
         <QRCodeSVG value={payUrl} size={140} />
         <p>Scan to pay and send a message.<br />Link: {payUrl}</p>
+      </section>
+      <section style={{ display: "grid", gap: ".6rem", margin: "1rem 0", padding: "1rem", border: "1px solid #c4cad9", borderRadius: "12px", background: "#fff" }}>
+        <form onSubmit={saveMin} style={{ display: "contents" }}>
+          <label>Minimum amount (Rs)
+            <input type="number" inputMode="numeric" min={1} max={50000} value={minAmt}
+              onChange={(e) => setMinAmt(e.target.value)} />
+          </label>
+          <button className="btn" type="submit">Save minimum amount</button>
+        </form>
+        {minMsg && <p className="tag">{minMsg}</p>}
+        <p className="tag">Test ke liye 1 rakho, phir wapas 10 kar dena.</p>
       </section>
       {rows.length === 0 && <p className="sub">No paid messages yet.</p>}
       <ul className="list">

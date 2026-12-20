@@ -4,7 +4,8 @@ const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
-const MIN_AMOUNT = 10; // rupees
+// Minimum amount (rupees) comes from public.app_settings (id=1), changed from /admin.
+// Falls back to 10 if the settings row is missing.
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -17,12 +18,17 @@ Deno.serve(async (req) => {
     const text = String(body.text ?? "").trim().slice(0, 200);
     const amount = Math.floor(Number(body.amount));
     if (!name || !text) return json({ error: "Name and message are required." }, 400);
-    if (!Number.isFinite(amount) || amount < MIN_AMOUNT || amount > 50000)
-      return json({ error: `Amount must be between Rs ${MIN_AMOUNT} and Rs 50000.` }, 400);
 
     const keyId = Deno.env.get("RAZORPAY_KEY_ID")!;
     const keySecret = Deno.env.get("RAZORPAY_KEY_SECRET")!;
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+    const { data: settings } = await db
+      .from("app_settings").select("min_amount").eq("id", 1).maybeSingle();
+    const MIN_AMOUNT = Number.isInteger(settings?.min_amount) && settings.min_amount >= 1 ? settings.min_amount : 10;
+
+    if (!Number.isFinite(amount) || amount < MIN_AMOUNT || amount > 50000)
+      return json({ error: `Amount must be between Rs ${MIN_AMOUNT} and Rs 50000.` }, 400);
 
     const { data: row, error: insErr } = await db
       .from("messages").insert({ name, text, amount }).select("id").single();
